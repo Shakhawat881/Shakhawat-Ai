@@ -310,7 +310,7 @@ public class MainActivity extends Activity {
                     });
                     return;
                 }catch(Exception e){
-                    lastErr=PROV[i][0]+": "+e.getMessage();
+                    lastErr+=(lastErr.isEmpty()?"":"\n")+PROV[i][0]+": "+e.getMessage();
                     int nxt=-1;
                     for(int oj=oi+1;oj<order.size();oj++) if(hasKey(order.get(oj))){ nxt=order.get(oj); break; }
                     if(nxt>=0){
@@ -345,7 +345,7 @@ public class MainActivity extends Activity {
                     .getJSONArray("parts").getJSONObject(0).getString("text").trim();
         }
         String url,model; Map<String,String> extra=null;
-        if(i==1){ url="https://api.groq.com/openai/v1/chat/completions"; model="llama-3.3-70b-versatile"; }
+        if(i==1){ url="https://api.groq.com/openai/v1/chat/completions"; model="openai/gpt-oss-120b"; }
         else if(i==2){ url="https://openrouter.ai/api/v1/chat/completions"; model="deepseek/deepseek-chat-v3-0324:free";
             extra=new HashMap<>(); extra.put("HTTP-Referer","https://shakhawat.ai"); extra.put("X-Title","Shakhawat AI"); }
         else if(i==3){ url="https://api.deepseek.com/chat/completions"; model="deepseek-chat"; }
@@ -393,7 +393,7 @@ public class MainActivity extends Activity {
         LinearLayout pcol=new LinearLayout(this); pcol.setOrientation(LinearLayout.VERTICAL);
         pcol.addView(tv("Shakhawat AI",20,TEXT,true));
         profileStatus=tv("",12,MUTED,false); pcol.addView(profileStatus,lp(-1,-2,4));
-        pcol.addView(tv("v7 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
+        pcol.addView(tv("v8 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
         LinearLayout.LayoutParams pcp=new LinearLayout.LayoutParams(0,-2,1f); pcp.leftMargin=dp(16);
         prof.addView(pcol,pcp);
         page.addView(prof);
