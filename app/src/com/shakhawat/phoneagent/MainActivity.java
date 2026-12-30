@@ -488,7 +488,7 @@ public class MainActivity extends Activity {
         LinearLayout pcol=new LinearLayout(this); pcol.setOrientation(LinearLayout.VERTICAL);
         pcol.addView(tv("Shakhawat AI",20,TEXT,true));
         profileStatus=tv("",12,MUTED,false); pcol.addView(profileStatus,lp(-1,-2,4));
-        pcol.addView(tv("v22 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
+        pcol.addView(tv("v23 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
         LinearLayout.LayoutParams pcp=new LinearLayout.LayoutParams(0,-2,1f); pcp.leftMargin=dp(16);
         prof.addView(pcol,pcp);
         page.addView(prof);
@@ -592,27 +592,6 @@ public class MainActivity extends Activity {
         page.addView(aiGridHolder,lp(-1,-2,14));
         page.addView(sectionTitle("Free AI on the Web \u2022 "+WEB.length,"No install needed \u2014 opens in your browser."),lp(-1,-2,26));
         page.addView(webGrid(),lp(-1,-2,14));
-        page.addView(sectionTitle("Agent Tools","Scroll, tap and navigate other apps (needs Accessibility ON)."),lp(-1,-2,26));
-        LinearLayout tools=new LinearLayout(this); tools.setOrientation(LinearLayout.VERTICAL);
-        tools.setPadding(dp(18),dp(10),dp(18),dp(18)); tools.setBackground(glass(28));
-        tools.addView(toolBtn("Open Accessibility Settings",v->{
-            try{ startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }catch(Exception e){ toast("Could not open settings"); } }));
-        LinearLayout r1=btnRow();
-        r1.addView(toolBtn("Scroll Down",v->{ if(needService()) setStatus(AgentService.instance.scroll(true)?"Scrolled down":"Scroll failed"); }),rowLp());
-        r1.addView(toolBtn("Scroll Up",v->{ if(needService()) setStatus(AgentService.instance.scroll(false)?"Scrolled up":"Scroll failed"); }),rowLp());
-        tools.addView(r1);
-        LinearLayout r2=btnRow();
-        r2.addView(toolBtn("Back",v->{ if(needService()) setStatus(AgentService.instance.back()?"Back done":"Back failed"); }),rowLp());
-        r2.addView(toolBtn("Home",v->{ if(needService()) setStatus(AgentService.instance.home()?"Home done":"Home failed"); }),rowLp());
-        tools.addView(r2);
-        tools.addView(toolBtn("Tap by Text (uses text above)",v->{
-            if(!needService()) return;
-            String t=prompt.getText().toString().trim();
-            if(t.isEmpty()){ toast("Type the text to tap first"); return; }
-            boolean ok=AgentService.instance.tapByText(t);
-            setStatus(ok?"Tapped: "+t:"Text not found on screen"); toast(ok?"Tapped":"Not found");
-        }));
-        page.addView(tools,lp(-1,-2,14));
         status=tv("Ready",13,MUTED,false); page.addView(status,lp(-1,-2,16));
         sv.addView(page); return sv;
     }
@@ -706,11 +685,6 @@ public class MainActivity extends Activity {
         try{ startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
             if(copied) toast("Prompt copied, paste it in "+name); }
         catch(Exception e){ toast("No browser found"); }
-    }
-    boolean needService(){
-        if(AgentService.instance==null){ setStatus("Accessibility is OFF \u2014 open Accessibility Settings, find Shakhawat AI, turn it ON.");
-            toast("Turn ON Accessibility first"); return false; }
-        return true;
     }
     void setStatus(String s){ if(status!=null) status.setText(s); }
 }
