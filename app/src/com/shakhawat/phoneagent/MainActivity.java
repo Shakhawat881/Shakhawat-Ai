@@ -19,11 +19,11 @@ import java.util.*;
 import org.json.*;
 
 public class MainActivity extends Activity {
-    // v7 palette: near-black, glassy cards, violet -> cyan accent
-    static final int BG=0xFF0A0A0F, CARD=0xFF15151D, CARD2=0xFF101018,
-        TEXT=0xFFFFFFFF, MUTED=0xFF9A9AB0, FAINT=0xFF6B6B82, INPUTBG=0xFF15151D,
-        USERB=0xFF1E1E2A, LINE=0xFF262633, VIOLET=0xFF8B5CF6, CYAN=0xFF22D3EE,
-        GREEN=0xFF34D399, AMBER=0xFFFBBF24;
+    // v9 palette: warm ink, cream paper text, one amber accent. No gradients, no AI purple.
+    static final int BG=0xFF141210, CARD=0xFF1E1B17, CARD2=0xFF191613,
+        TEXT=0xFFF5EFE6, MUTED=0xFFB8AEA0, FAINT=0xFF8A8174, INPUTBG=0xFF1E1B17,
+        USERB=0xFF2A241C, LINE=0xFF332D24, VIOLET=0xFFE8A33D, CYAN=0xFFE8A33D,
+        GREEN=0xFF7FB069, AMBER=0xFFE8A33D, INK=0xFF1A1408;
     static final int[] PROVCOLOR={0xFF4285F4,0xFFF97316,0xFF8B5CF6,0xFF38BDF8,0xFFFF6B35};
     static final int[][] GRADS={{0xFF8B5CF6,0xFF22D3EE},{0xFFEC4899,0xFF8B5CF6},{0xFF06B6D4,0xFF3B82F6},{0xFFF59E0B,0xFFEC4899}};
     static final String[][] PROV={
@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     GradientDrawable glassColor(int c,int r){ GradientDrawable g=new GradientDrawable(); g.setColor(c);
         g.setCornerRadius(dp(r)); g.setStroke(dp(1),LINE); return g; }
     GradientDrawable solid(int c,int r){ GradientDrawable g=new GradientDrawable(); g.setColor(c); g.setCornerRadius(dp(r)); return g; }
-    GradientDrawable grad(int c1,int c2,int r){ GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{c1,c2}); g.setCornerRadius(dp(r)); return g; }
+    GradientDrawable grad(int c1,int c2,int r){ return solid(c1,r); }
     GradientDrawable accentGrad(int r){ return grad(VIOLET,CYAN,r); }
     View dot(int color,int size){ View v=new View(this); v.setBackground(solid(color,999));
         v.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size))); return v; }
@@ -76,6 +76,24 @@ public class MainActivity extends Activity {
         TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
         if(bold) t.setTypeface(Typeface.DEFAULT_BOLD); return t;
     }
+    TextView display(String s,int size,int color){
+        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        t.setTypeface(Typeface.create("serif",Typeface.BOLD)); t.setLineSpacing(dp(2),1f); return t;
+    }
+    void fadeSlide(View v,int delay){
+        v.setAlpha(0f); v.setTranslationY(dp(18));
+        v.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(420)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+    void pressable(View v){
+        v.setOnTouchListener((view,ev)->{
+            if(ev.getAction()==MotionEvent.ACTION_DOWN) view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
+            else if(ev.getAction()==MotionEvent.ACTION_UP||ev.getAction()==MotionEvent.ACTION_CANCEL)
+                view.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+            return false;
+        });
+    }
+    String userName(){ return prefs.getString("user_name","").trim(); }
     LinearLayout.LayoutParams lp(int w,int h,int top){ LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h); p.topMargin=dp(top); return p; }
     void toast(String s){ Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
     String keyOf(int i){ return prefs.getString(PROV[i][1],"").trim(); }
@@ -97,9 +115,7 @@ public class MainActivity extends Activity {
         prefs=getSharedPreferences("shakhawat_ai",MODE_PRIVATE);
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable rootBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xFF12101E,BG,BG});
-        root.setBackground(rootBg); root.setPadding(dp(20),dp(16),dp(20),dp(10));
+        root.setBackgroundColor(BG); root.setPadding(dp(20),dp(16),dp(20),dp(10));
 
         // Header: orb left, provider pill center, settings gear right
         LinearLayout header=new LinearLayout(this); header.setOrientation(LinearLayout.HORIZONTAL);
@@ -138,11 +154,44 @@ public class MainActivity extends Activity {
         for(View p:pages) content.addView(p,new LinearLayout.LayoutParams(-1,-1));
         showPage(0);
         refreshPill();
-        showGreeting();
-        setContentView(root);
+        if(userName().isEmpty()) setContentView(welcomePage(root));
+        else { showGreeting(); setContentView(root); }
     }
     @Override protected void onResume(){ super.onResume(); if(aiGridHolder!=null) scanAiApps(); refreshPill(); }
 
+    View welcomePage(View root){
+        LinearLayout page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(BG); page.setPadding(dp(28),dp(64),dp(28),dp(32));
+        TextView brand=tv("S H A K H A W A T . A I",12,AMBER,true); page.addView(brand);
+        TextView h=display("Welcome to\nShakhawat.Ai",40,TEXT); page.addView(h,lp(-1,-2,26));
+        TextView sub=tv("All your free AI in one place. When one limit ends, another takes over.",16,MUTED,false);
+        sub.setLineSpacing(dp(4),1f); page.addView(sub,lp(-1,-2,16));
+        View rule=new View(this); rule.setBackgroundColor(AMBER);
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(44),dp(3)); rp.topMargin=dp(28);
+        page.addView(rule,rp);
+        TextView label=tv("Choose your name",18,TEXT,true); page.addView(label,lp(-1,-2,34));
+        EditText name=new EditText(this); name.setHint("Your name"); name.setHintTextColor(FAINT);
+        name.setTextColor(TEXT); name.setTextSize(18); name.setSingleLine(true);
+        name.setPadding(dp(18),dp(16),dp(18),dp(16)); name.setBackground(glass(16));
+        page.addView(name,lp(-1,-2,12));
+        Button go=new Button(this); go.setText("Continue"); go.setAllCaps(false);
+        go.setTextSize(16); go.setTypeface(Typeface.DEFAULT_BOLD); go.setTextColor(INK);
+        go.setBackground(solid(AMBER,16)); go.setPadding(dp(18),dp(16),dp(18),dp(16));
+        pressable(go);
+        go.setOnClickListener(v->{
+            String n=name.getText().toString().trim();
+            if(n.isEmpty()){ toast("Write your name first"); return; }
+            prefs.edit().putString("user_name",n).apply();
+            root.setAlpha(0f); setContentView(root);
+            root.animate().alpha(1f).setDuration(450).start();
+            showGreeting();
+        });
+        page.addView(go,lp(-1,-2,16));
+        TextView note=tv("Your keys stay only on your phone.",12,FAINT,false);
+        page.addView(note,lp(-1,-2,18));
+        for(int i=0;i<page.getChildCount();i++) fadeSlide(page.getChildAt(i),i*90);
+        return page;
+    }
     void cycleProvider(){
         if(keyCount()==0){ toast("Add a free key first"); showPage(2); return; }
         int cur=activeProvider(), next=cur;
@@ -168,10 +217,13 @@ public class MainActivity extends Activity {
             pages[i].setVisibility(i==idx?View.VISIBLE:View.GONE);
             tabBtns[i].setBackground(idx==i?accentGrad(999):solid(Color.TRANSPARENT,999));
             tabBtns[i].setTypeface(idx==i?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
-            tabBtns[i].setTextColor(idx==i?TEXT:MUTED);
+            tabBtns[i].setTextColor(idx==i?INK:MUTED);
             tabBtns[i].setPadding(dp(6),dp(9),dp(6),dp(9));
         }
         if(idx==1) scanAiApps();
+        pages[idx].setAlpha(0f); pages[idx].setTranslationY(dp(10));
+        pages[idx].animate().alpha(1f).translationY(0f).setDuration(280)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     // ---------- CHAT ----------
@@ -179,22 +231,22 @@ public class MainActivity extends Activity {
         LinearLayout g=new LinearLayout(this); g.setOrientation(LinearLayout.VERTICAL);
         g.setPadding(dp(4),dp(34),dp(4),dp(10));
         g.addView(orb(64));
-        TextView h=tv("Hello, Shakhawat",32,TEXT,true); g.addView(h,lp(-1,-2,20));
+        TextView h=display("Hello, "+(userName().isEmpty()?"friend":userName()),34,TEXT); g.addView(h,lp(-1,-2,20));
         TextView sub=tv("What shall we create today?",18,MUTED,false); g.addView(sub,lp(-1,-2,6));
         String[][] sug={
-            {"\u270D","Write","Paragraphs, essays, emails","Write a short paragraph about "},
-            {"\uD83D\uDCDA","Study help","Explain any topic simply","Explain this topic simply: "},
-            {"\uD83D\uDCA1","Ideas","Brainstorm anything","Give me 5 ideas for "},
-            {"\uD83D\uDCBB","Code","Build and debug code","Write code to "}};
+            {"01","Write","Paragraphs, essays, emails","Write a short paragraph about "},
+            {"02","Study help","Explain any topic simply","Explain this topic simply: "},
+            {"03","Ideas","Brainstorm anything","Give me 5 ideas for "},
+            {"04","Code","Build and debug code","Write code to "}};
         for(int r=0;r<2;r++){
             LinearLayout row=btnRow();
             for(int c=0;c<2;c++){
                 String[] s=sug[r*2+c]; final String fill=s[3];
                 LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-                card.setPadding(dp(18),dp(18),dp(18),dp(18)); card.setBackground(glass(28));
+                card.setPadding(dp(18),dp(18),dp(18),dp(18)); card.setBackground(glass(16)); pressable(card);
                 card.setClickable(true);
                 card.setOnClickListener(v->{ input.setText(fill); input.setSelection(fill.length()); input.requestFocus(); });
-                card.addView(tv(s[0],22,TEXT,false));
+                card.addView(tv(s[0],12,AMBER,true));
                 card.addView(tv(s[1],16,TEXT,true),lp(-1,-2,12));
                 card.addView(tv(s[2],12,MUTED,false),lp(-1,-2,3));
                 LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1f);
@@ -206,6 +258,7 @@ public class MainActivity extends Activity {
         TextView hint=tv("Add 2\u20133 free keys in Settings \u2014 when one AI hits its limit, I switch automatically.",12,FAINT,false);
         hint.setGravity(Gravity.CENTER); g.addView(hint,lp(-1,-2,20));
         greetingView=g; chatBox.addView(g);
+        for(int i=0;i<g.getChildCount();i++) fadeSlide(g.getChildAt(i),i*80);
     }
     View chatPage(){
         LinearLayout page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
@@ -235,7 +288,7 @@ public class MainActivity extends Activity {
         bar.addView(mic,new LinearLayout.LayoutParams(dp(40),dp(40)));
         sendBtn=new Button(this); sendBtn.setText("\u2191"); sendBtn.setTextSize(18);
         sendBtn.setTypeface(Typeface.DEFAULT_BOLD); sendBtn.setPadding(0,0,0,0);
-        sendBtn.setTextColor(TEXT); sendBtn.setBackground(accentGrad(999));
+        sendBtn.setTextColor(INK); sendBtn.setBackground(solid(AMBER,999)); pressable(sendBtn);
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(42),dp(42)); sp.leftMargin=dp(2);
         bar.addView(sendBtn,sp);
         sendBtn.setOnClickListener(v->send());
@@ -245,6 +298,7 @@ public class MainActivity extends Activity {
         return page;
     }
     void addBubble(String role,String text,String provider){
+        // (animation applied at end of method)
         boolean user=role.equals("user"), notice=role.equals("notice");
         LinearLayout wrap=new LinearLayout(this); wrap.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(-1,-2); wp.topMargin=dp(14);
@@ -278,6 +332,7 @@ public class MainActivity extends Activity {
             wrap.addView(row);
         }
         chatBox.addView(wrap,wp);
+        fadeSlide(wrap,0);
         chatScroll.post(()->chatScroll.fullScroll(View.FOCUS_DOWN));
     }
     void send(){
@@ -393,7 +448,7 @@ public class MainActivity extends Activity {
         LinearLayout pcol=new LinearLayout(this); pcol.setOrientation(LinearLayout.VERTICAL);
         pcol.addView(tv("Shakhawat AI",20,TEXT,true));
         profileStatus=tv("",12,MUTED,false); pcol.addView(profileStatus,lp(-1,-2,4));
-        pcol.addView(tv("v8 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
+        pcol.addView(tv("v9 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
         LinearLayout.LayoutParams pcp=new LinearLayout.LayoutParams(0,-2,1f); pcp.leftMargin=dp(16);
         prof.addView(pcol,pcp);
         page.addView(prof);
