@@ -94,6 +94,20 @@ public class MainActivity extends Activity {
         });
     }
     String userName(){ return prefs.getString("user_name","").trim(); }
+    TextView credit(){
+        TextView t=tv("Developed by K A SHAKHAWAT TASNIM",10,FAINT,false);
+        t.setGravity(Gravity.END); t.setLetterSpacing(0.08f); return t;
+    }
+    void pulse(View v){
+        android.animation.ObjectAnimator a=android.animation.ObjectAnimator.ofFloat(v,"alpha",1f,0.35f);
+        a.setDuration(900); a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        a.setRepeatMode(android.animation.ValueAnimator.REVERSE); a.start();
+    }
+    String dayPart(){
+        int h=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if(h<5) return "Still awake"; if(h<12) return "Good morning";
+        if(h<17) return "Good afternoon"; if(h<21) return "Good evening"; return "Good night";
+    }
     LinearLayout.LayoutParams lp(int w,int h,int top){ LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h); p.topMargin=dp(top); return p; }
     void toast(String s){ Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
     String keyOf(int i){ return prefs.getString(PROV[i][1],"").trim(); }
@@ -108,6 +122,26 @@ public class MainActivity extends Activity {
     ImageView orb(int size){ ImageView iv=new ImageView(this);
         try{ iv.setImageDrawable(getPackageManager().getApplicationIcon(getPackageName())); }catch(Exception e){}
         iv.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size))); return iv; }
+    ImageView logoView(int widthDp){
+        ImageView iv=new ImageView(this);
+        int id=getResources().getIdentifier("logo","drawable",getPackageName());
+        if(id!=0) iv.setImageResource(id);
+        iv.setAdjustViewBounds(true);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp),-2));
+        android.animation.ObjectAnimator a=android.animation.ObjectAnimator.ofFloat(iv,"translationY",0f,-dp(6));
+        a.setDuration(2600); a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        a.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()); a.start();
+        android.animation.ObjectAnimator b=android.animation.ObjectAnimator.ofFloat(iv,"scaleX",1f,1.03f);
+        android.animation.ObjectAnimator c=android.animation.ObjectAnimator.ofFloat(iv,"scaleY",1f,1.03f);
+        for(android.animation.ObjectAnimator o:new android.animation.ObjectAnimator[]{b,c}){
+            o.setDuration(3200); o.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            o.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()); o.start();
+        }
+        iv.setAlpha(0f); iv.animate().alpha(1f).setDuration(900).start();
+        return iv;
+    }
     String now(){ return new SimpleDateFormat("HH:mm",Locale.US).format(new Date()); }
 
     @Override protected void onCreate(Bundle b){
@@ -124,7 +158,7 @@ public class MainActivity extends Activity {
         LinearLayout pill=new LinearLayout(this); pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER); pill.setPadding(dp(16),dp(10),dp(16),dp(10));
         pill.setBackground(glass(999)); pill.setClickable(true);
-        pillDot=dot(GREEN,8); pill.addView(pillDot);
+        pillDot=dot(GREEN,8); pill.addView(pillDot); pulse(pillDot);
         pillText=tv("",14,TEXT,true); pill.addView(pillText);
         pill.setOnClickListener(v->cycleProvider());
         LinearLayout.LayoutParams pillLp=new LinearLayout.LayoutParams(0,-2,1f);
@@ -162,7 +196,7 @@ public class MainActivity extends Activity {
     View welcomePage(View root){
         LinearLayout page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(BG); page.setPadding(dp(28),dp(64),dp(28),dp(32));
-        TextView brand=tv("S H A K H A W A T . A I",12,AMBER,true); page.addView(brand);
+        page.addView(logoView(300));
         TextView h=display("Welcome to\nShakhawat.Ai",40,TEXT); page.addView(h,lp(-1,-2,26));
         TextView sub=tv("All your free AI in one place. When one limit ends, another takes over.",16,MUTED,false);
         sub.setLineSpacing(dp(4),1f); page.addView(sub,lp(-1,-2,16));
@@ -189,6 +223,8 @@ public class MainActivity extends Activity {
         page.addView(go,lp(-1,-2,16));
         TextView note=tv("Your keys stay only on your phone.",12,FAINT,false);
         page.addView(note,lp(-1,-2,18));
+        View spacer=new View(this); page.addView(spacer,new LinearLayout.LayoutParams(-1,0,1f));
+        page.addView(credit());
         for(int i=0;i<page.getChildCount();i++) fadeSlide(page.getChildAt(i),i*90);
         return page;
     }
@@ -230,9 +266,9 @@ public class MainActivity extends Activity {
     void showGreeting(){
         LinearLayout g=new LinearLayout(this); g.setOrientation(LinearLayout.VERTICAL);
         g.setPadding(dp(4),dp(34),dp(4),dp(10));
-        g.addView(orb(64));
-        TextView h=display("Hello, "+(userName().isEmpty()?"friend":userName()),34,TEXT); g.addView(h,lp(-1,-2,20));
-        TextView sub=tv("What shall we create today?",18,MUTED,false); g.addView(sub,lp(-1,-2,6));
+        g.addView(logoView(280));
+        TextView h=display(dayPart()+",\n"+(userName().isEmpty()?"friend":userName())+".",36,TEXT); g.addView(h,lp(-1,-2,20));
+        TextView sub=tv(new SimpleDateFormat("EEEE, d MMMM",Locale.US).format(new Date())+"  \u00b7  What shall we create today?",15,MUTED,false); g.addView(sub,lp(-1,-2,6));
         String[][] sug={
             {"01","Write","Paragraphs, essays, emails","Write a short paragraph about "},
             {"02","Study help","Explain any topic simply","Explain this topic simply: "},
@@ -295,6 +331,7 @@ public class MainActivity extends Activity {
         page.addView(bar,lp(-1,-2,8));
         TextView disc=tv("Shakhawat AI can make mistakes. Check important information.",11,FAINT,false);
         disc.setGravity(Gravity.CENTER); page.addView(disc,lp(-1,-2,8));
+        page.addView(credit(),lp(-1,-2,2));
         return page;
     }
     void addBubble(String role,String text,String provider){
@@ -448,11 +485,32 @@ public class MainActivity extends Activity {
         LinearLayout pcol=new LinearLayout(this); pcol.setOrientation(LinearLayout.VERTICAL);
         pcol.addView(tv("Shakhawat AI",20,TEXT,true));
         profileStatus=tv("",12,MUTED,false); pcol.addView(profileStatus,lp(-1,-2,4));
-        pcol.addView(tv("v9 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
+        pcol.addView(tv("v17 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
         LinearLayout.LayoutParams pcp=new LinearLayout.LayoutParams(0,-2,1f); pcp.leftMargin=dp(16);
         prof.addView(pcol,pcp);
         page.addView(prof);
-        page.addView(tv("Free API Keys",20,TEXT,true),lp(-1,-2,26));
+        page.addView(tv("Your name",20,TEXT,true),lp(-1,-2,26));
+        page.addView(tv("This is the name the app calls you.",13,MUTED,false),lp(-1,-2,6));
+        final EditText nameField=new EditText(this);
+        nameField.setHint("Your name"); nameField.setHintTextColor(FAINT);
+        nameField.setTextColor(TEXT); nameField.setTextSize(16); nameField.setSingleLine(true);
+        nameField.setText(userName());
+        nameField.setPadding(dp(18),dp(16),dp(18),dp(16)); nameField.setBackground(glass(16));
+        page.addView(nameField,lp(-1,-2,12));
+        Button saveName=new Button(this); saveName.setText("Save name"); saveName.setAllCaps(false);
+        saveName.setTextColor(INK); saveName.setTextSize(15); saveName.setTypeface(Typeface.DEFAULT_BOLD);
+        saveName.setBackground(solid(AMBER,16)); saveName.setPadding(dp(16),dp(14),dp(16),dp(14));
+        pressable(saveName);
+        saveName.setOnClickListener(v->{
+            String n=nameField.getText().toString().trim();
+            if(n.isEmpty()){ toast("Write your name first"); return; }
+            prefs.edit().putString("user_name",n).apply();
+            toast("Okay, "+n);
+            if(greetingView!=null){ chatBox.removeView(greetingView); greetingView=null; showGreeting(); }
+            showPage(0);
+        });
+        page.addView(saveName,lp(-1,-2,12));
+        page.addView(tv("Free API Keys",20,TEXT,true),lp(-1,-2,30));
         page.addView(tv("Paste your own free keys. They are saved ONLY on this phone \u2014 never sent anywhere except that AI company. Add 2\u20133 keys so auto-switch can work.\n\nAndroid cannot take your logged-in ChatGPT/Gemini account from other apps. Free API keys are the legal way \u2014 same AI, your own account.",13,MUTED,false),lp(-1,-2,6));
         final EditText[] fields=new EditText[PROV.length];
         provStatus.clear();
@@ -488,7 +546,7 @@ public class MainActivity extends Activity {
             page.addView(card,lp(-1,-2,14));
         }
         Button save=new Button(this); save.setText("Save Keys"); save.setAllCaps(false);
-        save.setTextColor(TEXT); save.setTextSize(16); save.setTypeface(Typeface.DEFAULT_BOLD);
+        save.setTextColor(INK); save.setTextSize(16); pressable(save); save.setTypeface(Typeface.DEFAULT_BOLD);
         save.setBackground(accentGrad(999)); save.setPadding(dp(16),dp(16),dp(16),dp(16));
         save.setOnClickListener(v->{
             SharedPreferences.Editor e=prefs.edit();
@@ -503,6 +561,7 @@ public class MainActivity extends Activity {
         clear.setTextColor(MUTED); clear.setBackground(glass(999)); clear.setPadding(dp(16),dp(13),dp(16),dp(13));
         clear.setOnClickListener(v->{ history.clear(); chatBox.removeAllViews(); greetingView=null; showGreeting(); toast("Chat cleared"); });
         page.addView(clear,lp(-1,-2,12));
+        page.addView(credit(),lp(-1,-2,28));
         sv.addView(page); return sv;
     }
 
