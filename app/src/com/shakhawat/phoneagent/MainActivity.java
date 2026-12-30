@@ -19,19 +19,31 @@ import java.util.*;
 import org.json.*;
 
 public class MainActivity extends Activity {
-    // v9 palette: warm ink, cream paper text, one amber accent. No gradients, no AI purple.
-    static final int BG=0xFF141210, CARD=0xFF1E1B17, CARD2=0xFF191613,
-        TEXT=0xFFF5EFE6, MUTED=0xFFB8AEA0, FAINT=0xFF8A8174, INPUTBG=0xFF1E1B17,
-        USERB=0xFF2A241C, LINE=0xFF332D24, VIOLET=0xFFE8A33D, CYAN=0xFFE8A33D,
-        GREEN=0xFF7FB069, AMBER=0xFFE8A33D, INK=0xFF1A1408;
-    static final int[] PROVCOLOR={0xFF4285F4,0xFFF97316,0xFF8B5CF6,0xFF38BDF8,0xFFFF6B35};
+    // v20: deep-space navy + electric blue from the SHAKHAWAT.AI logo. Flat, sharp, no gradients.
+    static final int BG=0xFF05070D, CARD=0xFF0B101C, CARD2=0xFF080D17,
+        TEXT=0xFFF2F5FA, MUTED=0xFF9FB0C7, FAINT=0xFF64748F, INPUTBG=0xFF0B101C,
+        USERB=0xFF12233D, LINE=0xFF1B2740, VIOLET=0xFF2E9BFF, CYAN=0xFF2E9BFF,
+        GREEN=0xFF3DDC97, AMBER=0xFF2E9BFF, INK=0xFFFFFFFF;
+    static final int[] PROVCOLOR={0xFFF97316,0xFF8B5CF6,0xFF4285F4,0xFF76B900,0xFFFF6B35,0xFF39594D,0xFFF15A29,0xFF4D6BFE,0xFFFF7000,0xFF0F6FFF,0xFFFFD21E,0xFF3859FF,0xFF624AFF,0xFF2E9BFF,0xFF3DDC97,0xFFE8A33D};
     static final int[][] GRADS={{0xFF8B5CF6,0xFF22D3EE},{0xFFEC4899,0xFF8B5CF6},{0xFF06B6D4,0xFF3B82F6},{0xFFF59E0B,0xFFEC4899}};
+    // name, prefKey, chatUrl, model, keyPage, note, letter, keyless(1/0)
     static final String[][] PROV={
-        {"Gemini","key_gemini","https://aistudio.google.com/apikey","Free key from Google AI Studio","G"},
-        {"Groq","key_groq","https://console.groq.com/keys","Free key, very fast (Llama)","Gr"},
-        {"OpenRouter","key_openrouter","https://openrouter.ai/keys","Free models available","O"},
-        {"DeepSeek","key_deepseek","https://platform.deepseek.com/api_keys","May need small balance","D"},
-        {"Cerebras","key_cerebras","https://cloud.cerebras.ai","Free tier available","C"}
+        {"Groq","key_groq","https://api.groq.com/openai/v1/chat/completions","openai/gpt-oss-120b","https://console.groq.com/keys","Free key, very fast","Gr","0"},
+        {"OpenRouter","key_openrouter","https://openrouter.ai/api/v1/chat/completions","deepseek/deepseek-chat-v3-0324:free","https://openrouter.ai/keys","Many free models, one key","O","0"},
+        {"Gemini","key_gemini","gemini","gemini-2.0-flash","https://aistudio.google.com/apikey","Free key from Google AI Studio","G","0"},
+        {"NVIDIA NIM","key_nvidia","https://integrate.api.nvidia.com/v1/chat/completions","meta/llama-3.3-70b-instruct","https://build.nvidia.com","Free prototyping, big models","N","0"},
+        {"SambaNova","key_sambanova","https://api.sambanova.ai/v1/chat/completions","Meta-Llama-3.3-70B-Instruct","https://cloud.sambanova.ai","Free tier, 20/day","S","0"},
+        {"Cohere","key_cohere","https://api.cohere.com/compatibility/v1/chat/completions","command-a-03-2025","https://dashboard.cohere.com/api-keys","Trial key, 1000 calls/month","Co","0"},
+        {"Cerebras","key_cerebras","https://api.cerebras.ai/v1/chat/completions","llama-3.3-70b","https://cloud.cerebras.ai","Very fast, trial credits","Ce","0"},
+        {"DeepSeek","key_deepseek","https://api.deepseek.com/chat/completions","deepseek-chat","https://platform.deepseek.com/api_keys","May need small balance","D","0"},
+        {"Mistral","key_mistral","https://api.mistral.ai/v1/chat/completions","mistral-small-latest","https://console.mistral.ai/api-keys","May need billing","M","0"},
+        {"Together","key_together","https://api.together.xyz/v1/chat/completions","meta-llama/Llama-3.3-70B-Instruct-Turbo","https://api.together.ai/settings/api-keys","Starter credits","T","0"},
+        {"Hugging Face","key_hf","https://router.huggingface.co/v1/chat/completions","meta-llama/Llama-3.3-70B-Instruct","https://huggingface.co/settings/tokens","Many open models","HF","0"},
+        {"GLM (Zhipu)","key_glm","https://open.bigmodel.cn/api/paas/v4/chat/completions","glm-4-flash","https://open.bigmodel.cn","GLM-4-Flash is free","GL","0"},
+        {"ModelScope","key_modelscope","https://api-inference.modelscope.cn/v1/chat/completions","Qwen/Qwen2.5-72B-Instruct","https://modelscope.cn/my/myaccesstoken","Free daily quota","MS","0"},
+        {"Pollinations","key_pollinations","https://text.pollinations.ai/openai","openai-fast","https://enter.pollinations.ai","NO KEY NEEDED - free","P","1"},
+        {"LLM7","key_llm7","https://api.llm7.io/v1/chat/completions","default","https://llm7.io","NO KEY NEEDED - free","L7","1"},
+        {"APIsFreeLLM","key_apisfree","https://api.apisfreellm.com/v1/chat/completions","free-ai","https://apisfreellm.com","NO KEY NEEDED - free","AF","1"}
     };
     static final Set<String> KNOWN=new HashSet<>(Arrays.asList(
         "com.openai.chatgpt","com.google.android.apps.bard","com.google.android.apps.gemini",
@@ -64,9 +76,9 @@ public class MainActivity extends Activity {
 
     int dp(int v){ return (int)TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,v,getResources().getDisplayMetrics()); }
     GradientDrawable glass(int r){ GradientDrawable g=new GradientDrawable(); g.setColor(CARD);
-        g.setCornerRadius(dp(r)); g.setStroke(dp(1),LINE); return g; }
+        g.setCornerRadius(dp(Math.min(r,14))); g.setStroke(dp(1),LINE); return g; }
     GradientDrawable glassColor(int c,int r){ GradientDrawable g=new GradientDrawable(); g.setColor(c);
-        g.setCornerRadius(dp(r)); g.setStroke(dp(1),LINE); return g; }
+        g.setCornerRadius(dp(Math.min(r,14))); g.setStroke(dp(1),LINE); return g; }
     GradientDrawable solid(int c,int r){ GradientDrawable g=new GradientDrawable(); g.setColor(c); g.setCornerRadius(dp(r)); return g; }
     GradientDrawable grad(int c1,int c2,int r){ return solid(c1,r); }
     GradientDrawable accentGrad(int r){ return grad(VIOLET,CYAN,r); }
@@ -78,7 +90,7 @@ public class MainActivity extends Activity {
     }
     TextView display(String s,int size,int color){
         TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
-        t.setTypeface(Typeface.create("serif",Typeface.BOLD)); t.setLineSpacing(dp(2),1f); return t;
+        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD)); t.setLetterSpacing(-0.01f); t.setLineSpacing(dp(2),1f); return t;
     }
     void fadeSlide(View v,int delay){
         v.setAlpha(0f); v.setTranslationY(dp(18));
@@ -95,7 +107,7 @@ public class MainActivity extends Activity {
     }
     String userName(){ return prefs.getString("user_name","").trim(); }
     TextView credit(){
-        TextView t=tv("Developed by K A SHAKHAWAT TASNIM",10,FAINT,false);
+        TextView t=tv("Developed by K A SHAKHAWAT",13,AMBER,true);
         t.setGravity(Gravity.END); t.setLetterSpacing(0.08f); return t;
     }
     void pulse(View v){
@@ -111,7 +123,8 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams lp(int w,int h,int top){ LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h); p.topMargin=dp(top); return p; }
     void toast(String s){ Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
     String keyOf(int i){ return prefs.getString(PROV[i][1],"").trim(); }
-    boolean hasKey(int i){ return !keyOf(i).isEmpty(); }
+    boolean keyless(int i){ return PROV[i][7].equals("1"); }
+    boolean hasKey(int i){ return keyless(i)||!keyOf(i).isEmpty(); }
     int keyCount(){ int n=0; for(int i=0;i<PROV.length;i++) if(hasKey(i)) n++; return n; }
     int preferred(){ return prefs.getInt("preferred",0)%PROV.length; }
     int activeProvider(){ int p=preferred();
@@ -172,7 +185,7 @@ public class MainActivity extends Activity {
 
         // Segmented tabs
         LinearLayout tabs=new LinearLayout(this); tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setPadding(dp(4),dp(4),dp(4),dp(4)); tabs.setBackground(glass(999));
+        tabs.setPadding(dp(0),dp(0),dp(0),dp(0));
         String[] names={"Chat","AI Apps","Settings"};
         for(int i=0;i<3;i++){
             final int idx=i;
@@ -223,8 +236,6 @@ public class MainActivity extends Activity {
         page.addView(go,lp(-1,-2,16));
         TextView note=tv("Your keys stay only on your phone.",12,FAINT,false);
         page.addView(note,lp(-1,-2,18));
-        View spacer=new View(this); page.addView(spacer,new LinearLayout.LayoutParams(-1,0,1f));
-        page.addView(credit());
         for(int i=0;i<page.getChildCount();i++) fadeSlide(page.getChildAt(i),i*90);
         return page;
     }
@@ -251,9 +262,9 @@ public class MainActivity extends Activity {
     void showPage(int idx){
         for(int i=0;i<3;i++){
             pages[i].setVisibility(i==idx?View.VISIBLE:View.GONE);
-            tabBtns[i].setBackground(idx==i?accentGrad(999):solid(Color.TRANSPARENT,999));
+            tabBtns[i].setBackground(solid(Color.TRANSPARENT,0));
             tabBtns[i].setTypeface(idx==i?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);
-            tabBtns[i].setTextColor(idx==i?INK:MUTED);
+            tabBtns[i].setTextColor(idx==i?AMBER:MUTED);
             tabBtns[i].setPadding(dp(6),dp(9),dp(6),dp(9));
         }
         if(idx==1) scanAiApps();
@@ -331,7 +342,6 @@ public class MainActivity extends Activity {
         page.addView(bar,lp(-1,-2,8));
         TextView disc=tv("Shakhawat AI can make mistakes. Check important information.",11,FAINT,false);
         disc.setGravity(Gravity.CENTER); page.addView(disc,lp(-1,-2,8));
-        page.addView(credit(),lp(-1,-2,2));
         return page;
     }
     void addBubble(String role,String text,String provider){
@@ -376,10 +386,6 @@ public class MainActivity extends Activity {
         if(busy) return;
         String msg=input.getText().toString().trim();
         if(msg.isEmpty()) return;
-        if(keyCount()==0){
-            addBubble("notice","No API key yet. Add a free key in Settings \u2014 Gemini or Groq takes 1 minute. Keys stay only on your phone.",null);
-            showPage(2); return;
-        }
         input.setText("");
         if(greetingView!=null){ chatBox.removeView(greetingView); greetingView=null; }
         addBubble("user",msg,null);
@@ -422,7 +428,7 @@ public class MainActivity extends Activity {
     // ---------- PROVIDERS ----------
     String callProvider(int i,List<String[]> hist) throws Exception{
         String key=keyOf(i);
-        if(i==0){
+        if(PROV[i][2].equals("gemini")){
             JSONObject body=new JSONObject(); JSONArray contents=new JSONArray();
             for(String[] h:tail(hist)){
                 JSONObject c=new JSONObject();
@@ -431,23 +437,20 @@ public class MainActivity extends Activity {
                 c.put("parts",parts); contents.put(c);
             }
             body.put("contents",contents);
-            String url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+            String url="https://generativelanguage.googleapis.com/v1beta/models/"+PROV[i][3]+":generateContent";
             JSONObject r=new JSONObject(httpPost(url,body.toString(),key,"x-goog-api-key",null));
             return r.getJSONArray("candidates").getJSONObject(0).getJSONObject("content")
                     .getJSONArray("parts").getJSONObject(0).getString("text").trim();
         }
-        String url,model; Map<String,String> extra=null;
-        if(i==1){ url="https://api.groq.com/openai/v1/chat/completions"; model="openai/gpt-oss-120b"; }
-        else if(i==2){ url="https://openrouter.ai/api/v1/chat/completions"; model="deepseek/deepseek-chat-v3-0324:free";
-            extra=new HashMap<>(); extra.put("HTTP-Referer","https://shakhawat.ai"); extra.put("X-Title","Shakhawat AI"); }
-        else if(i==3){ url="https://api.deepseek.com/chat/completions"; model="deepseek-chat"; }
-        else { url="https://api.cerebras.ai/v1/chat/completions"; model="llama-3.3-70b"; }
-        JSONObject body=new JSONObject(); body.put("model",model);
+        JSONObject body=new JSONObject(); body.put("model",PROV[i][3]);
         JSONArray msgs=new JSONArray();
         msgs.put(new JSONObject().put("role","system").put("content","You are Shakhawat AI, a friendly helpful assistant. Reply in the same language as the user (English or Bangla/Banglish). Keep answers clear and not too long."));
         for(String[] h:tail(hist)) msgs.put(new JSONObject().put("role",h[0]).put("content",h[1]));
         body.put("messages",msgs);
-        JSONObject r=new JSONObject(httpPost(url,body.toString(),"Bearer "+key,"Authorization",extra));
+        Map<String,String> extra=null;
+        if(PROV[i][0].equals("OpenRouter")){ extra=new HashMap<>(); extra.put("HTTP-Referer","https://shakhawat.ai"); extra.put("X-Title","Shakhawat AI"); }
+        String auth=keyless(i)&&key.isEmpty()?null:"Bearer "+key;
+        JSONObject r=new JSONObject(httpPost(PROV[i][2],body.toString(),auth,auth==null?null:"Authorization",extra));
         return r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
     }
     List<String[]> tail(List<String[]> h){ return h.size()<=20?h:h.subList(h.size()-20,h.size()); }
@@ -485,7 +488,7 @@ public class MainActivity extends Activity {
         LinearLayout pcol=new LinearLayout(this); pcol.setOrientation(LinearLayout.VERTICAL);
         pcol.addView(tv("Shakhawat AI",20,TEXT,true));
         profileStatus=tv("",12,MUTED,false); pcol.addView(profileStatus,lp(-1,-2,4));
-        pcol.addView(tv("v17 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
+        pcol.addView(tv("v22 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
         LinearLayout.LayoutParams pcp=new LinearLayout.LayoutParams(0,-2,1f); pcp.leftMargin=dp(16);
         prof.addView(pcol,pcp);
         page.addView(prof);
@@ -520,18 +523,18 @@ public class MainActivity extends Activity {
             card.setPadding(dp(20),dp(18),dp(20),dp(18)); card.setBackground(glass(28));
             LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView av=tv(PROV[i][4],16,TEXT,true); av.setGravity(Gravity.CENTER);
+            TextView av=tv(PROV[i][6],16,TEXT,true); av.setGravity(Gravity.CENTER);
             av.setBackground(solid(PROVCOLOR[i],999));
             row.addView(av,new LinearLayout.LayoutParams(dp(46),dp(46)));
             LinearLayout col=new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
             col.addView(tv(PROV[i][0],16,TEXT,true));
             TextView st=tv("",12,FAINT,false); provStatus.add(st); col.addView(st,lp(-1,-2,2));
-            col.addView(tv(PROV[i][3],12,MUTED,false),lp(-1,-2,2));
+            col.addView(tv(PROV[i][5],12,MUTED,false),lp(-1,-2,2));
             LinearLayout.LayoutParams ccp=new LinearLayout.LayoutParams(0,-2,1f); ccp.leftMargin=dp(14);
             row.addView(col,ccp);
             card.addView(row);
             fields[i]=new EditText(this);
-            fields[i].setHint("Paste "+PROV[i][0]+" API key here");
+            fields[i].setHint(keyless(i)?"No key needed (optional)":"Paste "+PROV[i][0]+" API key here");
             fields[i].setHintTextColor(FAINT); fields[i].setTextColor(TEXT); fields[i].setTextSize(13);
             fields[i].setSingleLine(true);
             fields[i].setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -541,7 +544,7 @@ public class MainActivity extends Activity {
             Button get=new Button(this); get.setText("Get free key \u2197"); get.setAllCaps(false);
             get.setTextColor(CYAN); get.setTextSize(13); get.setBackground(solid(Color.TRANSPARENT,999));
             get.setPadding(dp(4),dp(8),dp(4),dp(2)); get.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-            get.setOnClickListener(v->{ try{ startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(PROV[idx][2]))); }catch(Exception e){ toast("No browser found"); } });
+            get.setOnClickListener(v->{ try{ startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(PROV[idx][4]))); }catch(Exception e){ toast("No browser found"); } });
             card.addView(get,lp(-1,-2,4));
             page.addView(card,lp(-1,-2,14));
         }
