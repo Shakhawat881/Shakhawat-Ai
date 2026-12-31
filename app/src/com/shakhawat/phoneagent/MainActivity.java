@@ -72,6 +72,8 @@ public class MainActivity extends Activity {
     List<TextView> provStatus=new ArrayList<>();
     List<String[]> history=new ArrayList<>();
     boolean busy=false;
+    LinearLayout recentBox;
+    String currentChatId="";
     View greetingView;
 
     int dp(int v){ return (int)TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,v,getResources().getDisplayMetrics()); }
@@ -309,6 +311,28 @@ public class MainActivity extends Activity {
     }
     View chatPage(){
         LinearLayout page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout top=new LinearLayout(this); top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL); top.setPadding(dp(2),dp(14),dp(2),dp(2));
+        Button newBtn=new Button(this); newBtn.setText("+  New chat"); newBtn.setAllCaps(false);
+        newBtn.setTextColor(INK); newBtn.setTextSize(14); newBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        newBtn.setBackground(solid(AMBER,12)); newBtn.setPadding(dp(16),dp(10),dp(16),dp(10));
+        pressable(newBtn); newBtn.setOnClickListener(v->newChat());
+        top.addView(newBtn);
+        Button recBtn=new Button(this); recBtn.setText("Recent chats"); recBtn.setAllCaps(false);
+        recBtn.setTextColor(MUTED); recBtn.setTextSize(14);
+        recBtn.setBackground(glass(12)); recBtn.setPadding(dp(16),dp(10),dp(16),dp(10));
+        pressable(recBtn);
+        recBtn.setOnClickListener(v->{
+            boolean show=recentBox.getVisibility()!=View.VISIBLE;
+            recentBox.setVisibility(show?View.VISIBLE:View.GONE);
+            if(show) refreshRecent();
+        });
+        LinearLayout.LayoutParams rlp=new LinearLayout.LayoutParams(-2,-2); rlp.leftMargin=dp(10);
+        top.addView(recBtn,rlp);
+        page.addView(top);
+        recentBox=new LinearLayout(this); recentBox.setOrientation(LinearLayout.VERTICAL);
+        recentBox.setVisibility(View.GONE); recentBox.setPadding(dp(2),dp(10),dp(2),dp(4));
+        page.addView(recentBox);
         chatScroll=new ScrollView(this); chatScroll.setFillViewport(true);
         chatScroll.setVerticalScrollBarEnabled(false);
         chatBox=new LinearLayout(this); chatBox.setOrientation(LinearLayout.VERTICAL);
@@ -382,6 +406,76 @@ public class MainActivity extends Activity {
         fadeSlide(wrap,0);
         chatScroll.post(()->chatScroll.fullScroll(View.FOCUS_DOWN));
     }
+    JSONArray loadChats(){
+        try{ return new JSONArray(prefs.getString("chats","[]")); }catch(Exception e){ return new JSONArray(); }
+    }
+    void saveCurrentChat(){
+        if(history.isEmpty()) return;
+        try{
+            JSONArray all=loadChats(); JSONArray out=new JSONArray();
+            if(currentChatId.isEmpty()) currentChatId=String.valueOf(System.currentTimeMillis());
+            String title=history.get(0)[1]; if(title.length()>42) title=title.substring(0,42)+"\u2026";
+            JSONObject cur=new JSONObject(); cur.put("id",currentChatId); cur.put("title",title);
+            JSONArray msgs=new JSONArray();
+            for(String[] h:history){ JSONObject m=new JSONObject(); m.put("r",h[0]); m.put("t",h[1]); msgs.put(m); }
+            cur.put("msgs",msgs); out.put(cur);
+            for(int i=0;i<all.length()&&out.length()<30;i++){
+                JSONObject c=all.getJSONObject(i);
+                if(!c.getString("id").equals(currentChatId)) out.put(c);
+            }
+            prefs.edit().putString("chats",out.toString()).apply();
+        }catch(Exception e){}
+    }
+    void newChat(){
+        saveCurrentChat();
+        history.clear(); currentChatId="";
+        chatBox.removeAllViews(); greetingView=null; showGreeting();
+        if(recentBox!=null) recentBox.setVisibility(View.GONE);
+        toast("New chat");
+    }
+    void openChat(JSONObject c){
+        try{
+            saveCurrentChat();
+            history.clear(); chatBox.removeAllViews(); greetingView=null;
+            currentChatId=c.getString("id");
+            JSONArray msgs=c.getJSONArray("msgs");
+            for(int i=0;i<msgs.length();i++){
+                JSONObject m=msgs.getJSONObject(i);
+                history.add(new String[]{m.getString("r"),m.getString("t")});
+                addBubble(m.getString("r").equals("user")?"user":"ai",m.getString("t"),null);
+            }
+            recentBox.setVisibility(View.GONE);
+        }catch(Exception e){ toast("Could not open chat"); }
+    }
+    void refreshRecent(){
+        recentBox.removeAllViews();
+        JSONArray all=loadChats();
+        if(all.length()==0){ recentBox.addView(tv("No recent chats yet.",13,FAINT,false)); return; }
+        for(int i=0;i<all.length();i++){
+            try{
+                final JSONObject c=all.getJSONObject(i);
+                LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(16),dp(13),dp(10),dp(13)); row.setBackground(glass(12));
+                row.setClickable(true); pressable(row);
+                row.setOnClickListener(v->openChat(c));
+                TextView t=tv(c.getString("title"),14,TEXT,false); t.setSingleLine(true);
+                t.setEllipsize(TextUtils.TruncateAt.END);
+                row.addView(t,new LinearLayout.LayoutParams(0,-2,1f));
+                Button del=new Button(this); del.setText("\u2715"); del.setTextColor(FAINT); del.setTextSize(13);
+                del.setBackground(solid(Color.TRANSPARENT,999)); del.setPadding(dp(8),dp(4),dp(8),dp(4));
+                del.setOnClickListener(v->{
+                    try{
+                        JSONArray a=loadChats(),o=new JSONArray();
+                        for(int j=0;j<a.length();j++) if(!a.getJSONObject(j).getString("id").equals(c.getString("id"))) o.put(a.getJSONObject(j));
+                        prefs.edit().putString("chats",o.toString()).apply(); refreshRecent();
+                    }catch(Exception e){}
+                });
+                row.addView(del);
+                recentBox.addView(row,lp(-1,-2,i==0?0:8));
+            }catch(Exception e){}
+        }
+    }
     void send(){
         if(busy) return;
         String msg=input.getText().toString().trim();
@@ -402,7 +496,7 @@ public class MainActivity extends Activity {
                     String reply=callProvider(i,hist);
                     final int fi=i;
                     runOnUiThread(()->{
-                        history.add(new String[]{"assistant",reply});
+                        history.add(new String[]{"assistant",reply}); saveCurrentChat();
                         addBubble("ai",reply,PROV[fi][0]);
                         busy=false; sendBtn.setText("\u2191");
                     });
@@ -488,7 +582,7 @@ public class MainActivity extends Activity {
         LinearLayout pcol=new LinearLayout(this); pcol.setOrientation(LinearLayout.VERTICAL);
         pcol.addView(tv("Shakhawat AI",20,TEXT,true));
         profileStatus=tv("",12,MUTED,false); pcol.addView(profileStatus,lp(-1,-2,4));
-        pcol.addView(tv("v23 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
+        pcol.addView(tv("v24 \u2022 personal edition",11,FAINT,false),lp(-1,-2,2));
         LinearLayout.LayoutParams pcp=new LinearLayout.LayoutParams(0,-2,1f); pcp.leftMargin=dp(16);
         prof.addView(pcol,pcp);
         page.addView(prof);
